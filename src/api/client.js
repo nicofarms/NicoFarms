@@ -2,10 +2,14 @@ const API_BASE_URL = "/api";
 
 export async function apiRequest(path, options = {}) {
   const { token, ...requestOptions } = options;
+  const isFormData =
+    typeof FormData !== "undefined" && requestOptions.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...requestOptions,
     headers: {
-      ...(requestOptions.body ? { "Content-Type": "application/json" } : {}),
+      ...(requestOptions.body && !isFormData
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...requestOptions.headers,
     },
