@@ -47,9 +47,22 @@ function TeamPage() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(editing?.imageUrl || "");
+      return undefined;
+    }
+
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [editing, imageFile]);
 
   const loadMembers = useCallback(async () => {
     setIsLoading(true);
@@ -85,21 +98,21 @@ function TeamPage() {
             office: member.office || "",
             briefIntro: member.briefIntro || "",
             detailedIntro: member.detailedIntro || "",
-            imageUrl: member.imageUrl || "",
           }
         : {
         name: "",
         office: "",
         briefIntro: "",
         detailedIntro: "",
-        imageUrl: "",
       },
     );
+    setImageFile(null);
   };
 
   const closeForm = () => {
     setEditing(null);
     setForm({});
+    setImageFile(null);
   };
 
   const saveMember = async (event) => {
@@ -108,13 +121,12 @@ function TeamPage() {
 
     setIsSaving(true);
     setError("");
-    const member = {
-      name: form.name.trim(),
-      office: form.office.trim(),
-      briefIntro: form.briefIntro.trim(),
-      detailedIntro: form.detailedIntro.trim(),
-      imageUrl: form.imageUrl.trim(),
-    };
+    const member = new FormData();
+    member.append("name", form.name.trim());
+    member.append("office", form.office.trim());
+    member.append("briefIntro", form.briefIntro.trim());
+    member.append("detailedIntro", form.detailedIntro.trim());
+    if (imageFile) member.append("image", imageFile);
 
     try {
       if (editing) {
@@ -158,7 +170,7 @@ function TeamPage() {
       <section className="admin-stat-grid" aria-label="Team summary">
         <div className="admin-stat-card"><span>Staff profiles</span><strong>{members.length}</strong><small>Connected to the staff API</small></div>
         <div className="admin-stat-card"><span>With role</span><strong>{members.filter((member) => member.office).length}</strong><small>Office or position set</small></div>
-        <div className="admin-stat-card"><span>With photo</span><strong>{members.filter((member) => member.imageUrl).length}</strong><small>Image URL provided</small></div>
+        <div className="admin-stat-card"><span>With photo</span><strong>{members.filter((member) => member.imageUrl).length}</strong><small>Uploaded photo</small></div>
         <div className="admin-stat-card"><span>Directory</span><strong>Live</strong><small>Changes publish immediately</small></div>
       </section>
 
@@ -205,7 +217,7 @@ function TeamPage() {
 
       <div className="admin-notice">
         <span className="admin-notice-icon"><FiEye aria-hidden="true" /></span>
-        <div><strong>Public directory</strong><p>Staff profiles are managed through the connected API. Add a hosted image URL to include a profile photo.</p></div>
+        <div><strong>Public directory</strong><p>Staff profiles are managed through the connected API. Upload a photo from your device to include it in a profile.</p></div>
         <a href="/team" className="admin-button admin-button-light">Open public team page <FiExternalLink /></a>
       </div>
 
@@ -220,7 +232,28 @@ function TeamPage() {
             <label>Role / office<input onChange={(event) => setForm({ ...form, office: event.target.value })} value={form.office || ""} /></label>
             <label>Short introduction<textarea onChange={(event) => setForm({ ...form, briefIntro: event.target.value })} rows="3" value={form.briefIntro || ""} /></label>
             <label>Full biography<textarea onChange={(event) => setForm({ ...form, detailedIntro: event.target.value })} rows="5" value={form.detailedIntro || ""} /></label>
-            <label>Photo URL<input onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} type="url" value={form.imageUrl || ""} /></label>
+            <label className="admin-photo-field">
+              Profile photo
+              <input
+                accept="image/*"
+                onChange={(event) => setImageFile(event.target.files?.[0] || null)}
+                type="file"
+              />
+              {imagePreview && (
+                <img
+                  alt={`Photo preview for ${form.name || "staff member"}`}
+                  className="admin-photo-preview"
+                  src={imagePreview}
+                />
+              )}
+              <span className="admin-photo-hint">
+                {imageFile
+                  ? imageFile.name
+                  : editing?.imageUrl
+                    ? "Choose a new file to replace the current photo."
+                    : "Choose an image from your device."}
+              </span>
+            </label>
             <div className="admin-modal-actions"><button className="admin-button admin-button-light" disabled={isSaving} onClick={closeForm} type="button">Cancel</button><button className="admin-button admin-button-primary" disabled={isSaving} type="submit">{isSaving ? "Saving..." : editing ? "Save changes" : "Add member"}</button></div>
           </form>
         </div>
