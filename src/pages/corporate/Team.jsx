@@ -4,6 +4,21 @@ import { getStaff } from "../../api/staff";
 import "./team.css";
 import { useNavigate } from "react-router-dom";
 
+const teamRoleOrder = [
+  (role) => role.includes("founder"),
+  (role) => role.includes("managing director") || role === "md",
+  (role) => role.includes("legal"),
+  (role) => role.includes("finance") || role.includes("account"),
+  (role) => role.includes("farm manager"),
+  (role) => role.includes("consultant"),
+];
+
+function getTeamRoleRank(member) {
+  const role = (member.role || "").toLowerCase();
+  const rank = teamRoleOrder.findIndex((matches) => matches(role));
+  return rank === -1 ? teamRoleOrder.length : rank;
+}
+
 const Team = () => {
   const [selectedMember, setSelectedMember] = useState(null);
   const [apiStaff, setApiStaff] = useState(null);
@@ -12,14 +27,18 @@ const Team = () => {
   const curatedStaff = useMemo(() => [...team, ...consultants], []);
   const allStaff = useMemo(() => {
     if (!apiStaff?.length) return curatedStaff;
-    return apiStaff.map((member, index) => ({
-      ...member,
-      role: member.office || "Staff",
-      bio: member.briefIntro || member.detailedIntro || "",
-      about: member.detailedIntro || member.briefIntro || "",
-      image: member.imageUrl || curatedStaff[index % curatedStaff.length]?.image,
-      specialties: [],
-    }));
+    return apiStaff
+      .map((member, index) => ({
+        ...member,
+        role: member.office || "Staff",
+        bio: member.briefIntro || member.detailedIntro || "",
+        about: member.detailedIntro || member.briefIntro || "",
+        image: member.imageUrl || curatedStaff[index % curatedStaff.length]?.image,
+        specialties: [],
+      }))
+      .map((member, index) => ({ member, index }))
+      .sort((a, b) => getTeamRoleRank(a.member) - getTeamRoleRank(b.member) || a.index - b.index)
+      .map(({ member }) => member);
   }, [apiStaff, curatedStaff]);
   const featuredMember = allStaff[0];
   const navigate = useNavigate();
