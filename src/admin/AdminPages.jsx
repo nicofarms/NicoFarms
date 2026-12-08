@@ -28,6 +28,21 @@ import {
 } from "../api/videos";
 import { useAdminAuth } from "./useAdminAuth";
 
+const staffRoleOrder = [
+  (office) => office.includes("founder"),
+  (office) => office.includes("managing director") || office === "md",
+  (office) => office.includes("legal"),
+  (office) => office.includes("finance") || office.includes("account"),
+  (office) => office.includes("farm manager"),
+  (office) => office.includes("consultant"),
+];
+
+function getStaffRoleRank(member) {
+  const office = (member.office || "").toLowerCase();
+  const rank = staffRoleOrder.findIndex((matches) => matches(office));
+  return rank === -1 ? staffRoleOrder.length : rank;
+}
+
 function PageHeading({ eyebrow, title, description, action }) {
   return (
     <div className="admin-page-heading">
@@ -82,11 +97,15 @@ function TeamPage() {
 
   const filteredMembers = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return members.filter((member) =>
+    return members
+      .filter((member) =>
       `${member.name} ${member.office || ""} ${member.briefIntro || ""}`
         .toLowerCase()
         .includes(search),
-    );
+      )
+      .map((member, index) => ({ member, index }))
+      .sort((a, b) => getStaffRoleRank(a.member) - getStaffRoleRank(b.member) || a.index - b.index)
+      .map(({ member }) => member);
   }, [members, query]);
 
   const openForm = (member = null) => {

@@ -16,7 +16,7 @@ function AdminLayout() {
     <div className="admin-shell">
       <header className="admin-topbar">
         <div className="admin-brand">
-          <span className="admin-brand-mark">NF</span>
+          <img className="admin-brand-mark" src="/IMG/Nico-LOgo.png" alt="Nico Farms" />
           <span className="admin-badge">ADMIN PORTAL</span>
         </div>
         <nav className="admin-nav" aria-label="Admin pages">
